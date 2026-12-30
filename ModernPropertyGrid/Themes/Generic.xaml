@@ -8,6 +8,7 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!-- ==================== PALETTE ==================== -->
+    
     <SolidColorBrush x:Key="PG.Background" Color="#2D2D30"/>
     <SolidColorBrush x:Key="PG.HeaderBackground" Color="#252526"/>
     <SolidColorBrush x:Key="PG.ColumnHeaderBackground" Color="#333337"/>
@@ -153,28 +154,28 @@
 
     <DataTemplate x:Key="PG_StringTemplate">
         <TextBox Style="{StaticResource FlatTextBoxStyle}"
-                 Padding="3,0"
-                 MinHeight="20"
-                 Height="22"
-                 VerticalContentAlignment="Center"
-                 VerticalAlignment="Stretch"
-                 FocusVisualStyle="{x:Null}"
-                 Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                 IsEnabled="{Binding IsEditable}"
-                 Margin="2,0"/>
+             Padding="3,0"
+             MinHeight="25"
+             Height="25"
+             VerticalContentAlignment="Center"
+             VerticalAlignment="Stretch"
+             FocusVisualStyle="{x:Null}"
+             Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+             IsEnabled="{Binding IsEditable}"
+             Margin="2,0"/>
     </DataTemplate>
 
     <DataTemplate x:Key="PG_NumberTemplate">
         <TextBox Style="{StaticResource FlatTextBoxStyle}"
-                 Padding="3,0"
-                 MinHeight="20"
-                 Height="22"
-                 VerticalContentAlignment="Center"
-                 VerticalAlignment="Stretch"
-                 FocusVisualStyle="{x:Null}"
-                 Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                 IsEnabled="{Binding IsEditable}"
-                 Margin="2,0"/>
+             Padding="3,0"
+             MinHeight="25"
+             Height="25"
+             VerticalContentAlignment="Center"
+             VerticalAlignment="Stretch"
+             FocusVisualStyle="{x:Null}"
+             Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+             IsEnabled="{Binding IsEditable}"
+             Margin="2,0"/>
     </DataTemplate>
 
     <DataTemplate x:Key="PG_BoolTemplate">
@@ -188,14 +189,14 @@
 
     <DataTemplate x:Key="PG_EnumTemplate">
         <ComboBox Style="{StaticResource FlatStyleComboBox}"
-                  ItemsSource="{Binding EnumValues}"
-                  SelectedItem="{Binding Value}"
-                  IsEnabled="{Binding IsEditable}"
-                  Height="22"
-                  VerticalAlignment="Stretch"
-                  VerticalContentAlignment="Center"
-                  FocusVisualStyle="{x:Null}"
-                  Margin="2,0"/>
+              ItemsSource="{Binding EnumValues}"
+              SelectedItem="{Binding Value}"
+              IsEnabled="{Binding IsEditable}"
+              Height="25"
+              VerticalAlignment="Stretch"
+              VerticalContentAlignment="Center"
+              FocusVisualStyle="{x:Null}"
+              Margin="2,0"/>
     </DataTemplate>
 
     <!-- CLIPPED NUMBER -->
@@ -207,27 +208,30 @@
             </Grid.ColumnDefinitions>
 
             <Slider Grid.Column="0"
-                    Style="{StaticResource FlatSliderStyle}"
-                    Background="#323232"
-                    FocusVisualStyle="{x:Null}"
-                    Minimum="{Binding Min}"
-                    Maximum="{Binding Max}"
-                    Value="{Binding SliderValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    IsEnabled="{Binding IsEditable}"
-                    VerticalContentAlignment="Center"
-                    Margin="0"/>
+                Style="{StaticResource FlatSliderStyle}"
+                Background="#323232"
+                FocusVisualStyle="{x:Null}"
+                Minimum="{Binding Min}"
+                Maximum="{Binding Max}"
+                BorderBrush="{StaticResource PG.BorderSubtle}"
+                Value="{Binding SliderValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                IsEnabled="{Binding IsEditable}"
+                MinHeight="0"
+                Height="20"
+                VerticalAlignment="Center"
+                Margin="0"/>
 
             <TextBox Grid.Column="1"
-                     Style="{StaticResource FlatTextBoxStyle}"
-                     Padding="2,0"
-                     MinHeight="20"
-                     Height="22"
-                     VerticalContentAlignment="Center"
-                     VerticalAlignment="Stretch"
-                     FocusVisualStyle="{x:Null}"
-                     Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                     IsEnabled="{Binding IsEditable}"
-                     Margin="4,0,0,0"/>
+                 Style="{StaticResource FlatTextBoxStyle}"
+                 Padding="2,0"
+                 MinHeight="25"
+                 Height="25"
+                 VerticalContentAlignment="Center"
+                 VerticalAlignment="Stretch"
+                 FocusVisualStyle="{x:Null}"
+                 Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                 IsEnabled="{Binding IsEditable}"
+                 Margin="4,0,0,0"/>
         </Grid>
     </DataTemplate>
 
@@ -237,7 +241,7 @@
             BorderBrush="{StaticResource PG.BorderDark}"
             BorderThickness="1"
             Margin="2,0"
-            Height="22"
+            Height="25"
             VerticalAlignment="Stretch">
             <TextBlock Text="{Binding Value, Converter={StaticResource SafeToStringConverter}}"
                    Foreground="#D0D0D0"
@@ -332,20 +336,36 @@
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
         <Setter Property="Padding" Value="6,3"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
-        <Setter Property="Height" Value="24"/>
+        <Setter Property="Height" Value="26"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type GridViewColumnHeader}">
-                    <Border x:Name="Bd"
+                    <Grid>
+                        <Border x:Name="Bd"
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}"
                             SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="Center"
                                           RecognizesAccessKey="True"/>
-                    </Border>
+                        </Border>
+
+                        <!-- Прозрачная ручка изменения ширины -->
+                        <Thumb x:Name="PART_HeaderGripper"
+                           HorizontalAlignment="Right"
+                           Width="8"
+                           Margin="0,0,-8,0"
+                           Cursor="SizeWE"
+                           Focusable="False">
+                            <Thumb.Template>
+                                <ControlTemplate TargetType="{x:Type Thumb}">
+                                    <Border Background="Transparent"/>
+                                </ControlTemplate>
+                            </Thumb.Template>
+                        </Thumb>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="#3E3E42"/>
@@ -356,6 +376,7 @@
                         <Trigger Property="Role" Value="Padding">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource PG.ColumnHeaderBackground}"/>
                             <Setter TargetName="Bd" Property="BorderThickness" Value="0,0,0,1"/>
+                            <Setter TargetName="PART_HeaderGripper" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -581,10 +602,10 @@
                                                     <ControlTemplate TargetType="Button">
                                                         <Border Background="Transparent">
                                                             <Path Style="{StaticResource close_cross}"
-                                      Width="8" Height="8"
-                                      Fill="{StaticResource PG.TextDim}"
-                                      HorizontalAlignment="Center"
-                                      VerticalAlignment="Center"/>
+                                                                  Width="8" Height="8"
+                                                                  Fill="{StaticResource PG.TextDim}"
+                                                                  HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center"/>      
                                                         </Border>
                                                     </ControlTemplate>
                                                 </Button.Template>
@@ -603,6 +624,7 @@
                                                      Mode=TwoWay}"
                                       ItemContainerStyle="{StaticResource PG_ListViewItemStyle}"
                                       FocusVisualStyle="{x:Null}"
+                                      Padding="0"
                                       BorderThickness="0"
                                       Background="{StaticResource PG.Background}"
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -639,20 +661,48 @@
 
                                 <ListView.View>
                                     <GridView ColumnHeaderContainerStyle="{StaticResource PG_GridViewColumnHeaderStyle}">
-                                        <GridViewColumn x:Name="ColName"
-                                                        Header="Name"
-                                                        Width="180"
-                                                        DisplayMemberBinding="{Binding DisplayName}"/>
-                                        <GridViewColumn x:Name="ColValue"
-                                                        Header="Value"
-                                                        Width="300">
+                                        <GridViewColumn x:Name="ColName" Header="Name" Width="180">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="NameCell"
+                                                            Background="Transparent"
+                                                            BorderBrush="{StaticResource PG.BorderSubtle}"
+                                                            BorderThickness="0,0,1,0"
+                                                            Padding="6,0"
+                                                            VerticalAlignment="Stretch"
+                                                            SnapsToDevicePixels="True"> 
+                                                        <TextBlock Text="{Binding DisplayName}"
+                                                                   Foreground="{StaticResource PG.Text}"
+                                                                   VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMouseOver,
+                                                                           RelativeSource={RelativeSource AncestorType={x:Type ListViewItem}}}"
+                                                                    Value="True">
+                                                            <Setter TargetName="NameCell" Property="Background"
+                                                                    Value="{StaticResource PG.RowHover}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsSelected,
+                                                                           RelativeSource={RelativeSource AncestorType={x:Type ListViewItem}}}"
+                                                                     Value="True">
+                                                            <Setter TargetName="NameCell" Property="Background"
+                                                                    Value="{StaticResource PG.Selection}"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+
+                                        <!-- ВЕРНУТЬ ЭТУ КОЛОНКУ -->
+                                        <GridViewColumn x:Name="ColValue" Header="Value" Width="300">
                                             <GridViewColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border BorderBrush="{StaticResource PG.BorderDark}"
                                                             BorderThickness="1,0,0,0"
                                                             Background="Transparent"
-                                                            MinHeight="22"
-                                                            VerticalAlignment="Stretch">
+                                                            MinHeight="25"
+                                                            VerticalAlignment="Stretch">        
                                                         <ContentControl Content="{Binding}"
                                                                         HorizontalContentAlignment="Stretch"
                                                                         VerticalContentAlignment="Stretch"

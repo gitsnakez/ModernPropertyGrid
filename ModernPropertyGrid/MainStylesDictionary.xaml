@@ -1211,8 +1211,12 @@
 
             <Grid Grid.Row="1">
                 <!-- Дорожка -->
-                <Border Height="20" VerticalAlignment="Center"
-                    Background="{TemplateBinding Background}"/>
+                <Border Height="20"
+                        VerticalAlignment="Center"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1"
+                        SnapsToDevicePixels="True"/>
                 <!-- Трек -->
                 <Track x:Name="PART_Track">
                     <Track.DecreaseRepeatButton>

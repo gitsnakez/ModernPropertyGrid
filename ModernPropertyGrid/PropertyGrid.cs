@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace ModernPropertyGrid;
 
@@ -127,6 +128,10 @@ public class PropertyGrid : Control
         ApplyFilter();
     }
 
+    private ScrollContentPresenter? _scrollPresenter;
+    private DependencyPropertyDescriptor? _colWidthDescriptor;
+    private bool _updatingWidths;
+
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
@@ -135,7 +140,17 @@ public class PropertyGrid : Control
         if (_list != null)
         {
             _list.SizeChanged += OnListSizeChanged;
+            _list.Loaded += OnListLoaded;
             UpdateColumnWidths();
+
+            if (_list.View is GridView gv && gv.Columns.Count >= 2)
+            {
+                _colWidthDescriptor ??= DependencyPropertyDescriptor.FromProperty(
+                    GridViewColumn.WidthProperty, typeof(GridViewColumn));
+
+                _colWidthDescriptor?.AddValueChanged(gv.Columns[0], OnColumnWidthChanged);
+                _colWidthDescriptor?.AddValueChanged(gv.Columns[1], OnColumnWidthChanged);
+            }
         }
 
         _btnCategories = GetTemplateChild("PART_BtnCategories") as RadioButton;
@@ -151,6 +166,80 @@ public class PropertyGrid : Control
 
         UpdateModeButtons();
     }
+
+    private void OnListLoaded(object sender, RoutedEventArgs e)
+    {
+        EnsureScrollPresenter();
+        UpdateColumnWidths();
+    }
+
+    private void EnsureScrollPresenter()
+    {
+        if (_scrollPresenter != null || _list == null) return;
+
+        _scrollPresenter = FindVisualChild<ScrollContentPresenter>(_list);
+        if (_scrollPresenter != null)
+            _scrollPresenter.SizeChanged += OnScrollPresenterSizeChanged;
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T t) return t;
+
+            var result = FindVisualChild<T>(child);
+            if (result != null) return result;
+        }
+        return null;
+    }
+
+    private void OnScrollPresenterSizeChanged(object sender, SizeChangedEventArgs e)
+        => UpdateColumnWidths();
+
+    private void OnColumnWidthChanged(object? sender, EventArgs e)
+    {
+        if (_updatingWidths) return;
+        UpdateColumnWidths();
+    }
+
+    private void OnListSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        EnsureScrollPresenter();
+        UpdateColumnWidths();
+    }
+
+    private void UpdateColumnWidths()
+    {
+        if (_updatingWidths) return;
+        if (_list?.View is not GridView gv || gv.Columns.Count < 2) return;
+
+        EnsureScrollPresenter();
+
+        double available = _scrollPresenter?.ActualWidth ?? _list.ActualWidth;
+        if (available <= 0) return;
+
+        const double minValueWidth = 80;
+        double nameWidth = gv.Columns[0].Width;
+        if (double.IsNaN(nameWidth) || nameWidth <= 0)
+            nameWidth = 180;
+
+        nameWidth = Math.Clamp(nameWidth, 60, Math.Max(60, available - minValueWidth));
+
+        _updatingWidths = true;
+        try
+        {
+            gv.Columns[0].Width = nameWidth;
+            gv.Columns[1].Width = Math.Max(minValueWidth, available - nameWidth);
+        }
+        finally
+        {
+            _updatingWidths = false;
+        }
+    }
+
 
     private void OnClearSearchClick(object sender, RoutedEventArgs e)
         => SearchText = string.Empty;
@@ -225,23 +314,6 @@ public class PropertyGrid : Control
         }
 
         view.Refresh();
-    }
-
-    private void OnListSizeChanged(object sender, SizeChangedEventArgs e)
-        => UpdateColumnWidths();
-
-    private void UpdateColumnWidths()
-    {
-        if (_list?.View is GridView gv && gv.Columns.Count >= 2)
-        {
-            const double nameWidth = 180;
-            const double scrollbarReserve = 24;
-            double valueWidth = _list.ActualWidth - nameWidth - scrollbarReserve;
-            if (valueWidth < 100) valueWidth = 100;
-
-            gv.Columns[0].Width = nameWidth;
-            gv.Columns[1].Width = valueWidth;
-        }
     }
 
     protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
