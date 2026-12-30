@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ModernPropertyGrid/ModernPropertyGrid.csproj" />
+  <Project Path="MPG_test/MPG_test.csproj" />
+</Solution>

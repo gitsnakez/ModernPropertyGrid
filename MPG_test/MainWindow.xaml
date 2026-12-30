@@ -1,0 +1,13 @@
+<Window x:Class="MPG_test.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:MPG_test"
+        xmlns:mpg="clr-namespace:ModernPropertyGrid;assembly=ModernPropertyGrid"
+        mc:Ignorable="d" x:Name="_this"
+        Title="MainWindow" Height="450" Width="800">
+    <Grid>
+        <mpg:PropertyGrid x:Name="Grid"/> <!--SelectedObject="{Binding ElementName=_this}"-->
+    </Grid>
+</Window>
