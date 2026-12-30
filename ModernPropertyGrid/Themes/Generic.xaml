@@ -7,7 +7,7 @@
         <ResourceDictionary Source="/ModernPropertyGrid;component/MainStylesDictionary.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- ==================== ТЁМНАЯ ПАЛИТРА ==================== -->
+    <!-- ==================== STYLES ==================== -->
     <SolidColorBrush x:Key="PG.Background" Color="#1E1E1E"/>
     <SolidColorBrush x:Key="PG.HeaderBackground" Color="#181818"/>
     <SolidColorBrush x:Key="PG.ColumnHeaderBackground" Color="#252526"/>
@@ -27,7 +27,7 @@
 
     <local:SafeToStringConverter x:Key="SafeToStringConverter"/>
 
-    <!-- ==================== РЕДАКТОРЫ ==================== -->
+    <!-- ==================== EDITORS ==================== -->
 
     <DataTemplate x:Key="PG_StringTemplate">
         <TextBox Style="{StaticResource FlatTextBoxStyle}"
@@ -51,7 +51,6 @@
                  Margin="2,1"/>
     </DataTemplate>
 
-    <!-- Bool: чекбокс лежит на тёмном фоне строки, без белой плашки -->
     <DataTemplate x:Key="PG_BoolTemplate">
         <CheckBox IsChecked="{Binding Value}"
                   IsEnabled="{Binding IsEditable}"
@@ -90,7 +89,7 @@
         </CheckBox>
     </DataTemplate>
 
-    <!-- Enum: используется FlatStyleComboBox из MainStylesDictionary -->
+    <!-- Enum -->
     <DataTemplate x:Key="PG_EnumTemplate">
         <ComboBox Style="{StaticResource FlatStyleComboBox}"
                   ItemsSource="{Binding EnumValues}"
@@ -100,7 +99,7 @@
                   Margin="2,1"/>
     </DataTemplate>
 
-    <!-- [ClippedValue]: тёмный трек слайдера + белое поле ввода -->
+    <!-- ClippedValue -->
     <DataTemplate x:Key="PG_ClippedNumberTemplate">
         <Grid Margin="2,1">
             <Grid.ColumnDefinitions>
@@ -131,7 +130,7 @@
         </Grid>
     </DataTemplate>
 
-    <!-- Сложные / read-only: как белые поля ? / 0 0 0 на референсе -->
+    <!-- read-only -->
     <DataTemplate x:Key="PG_ComplexTemplate">
         <Border Background="#FFFFFF"
                 BorderBrush="{StaticResource PG.BorderDark}"
@@ -161,7 +160,7 @@
         ComplexTemplate="{StaticResource PG_ComplexTemplate}"
         FallbackTemplate="{StaticResource PG_ComplexTemplate}"/>
 
-    <!-- ==================== ПЛОСКИЙ EXPANDER ДЛЯ КАТЕГОРИЙ ==================== -->
+    <!-- EXPANDER -->
 
     <Style x:Key="PG_CategoryExpanderStyle" TargetType="{x:Type Expander}">
         <Setter Property="Foreground" Value="#FFFFFF"/>
@@ -227,7 +226,7 @@
         </Setter>
     </Style>
 
-    <!-- ==================== ЗАГОЛОВОК КОЛОНКИ (БЕЗ СПЛИТТЕРА) ==================== -->
+    <!-- ==================== COLUMNS ==================== -->
 
     <Style x:Key="PG_GridViewColumnHeaderStyle" TargetType="{x:Type GridViewColumnHeader}">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
@@ -268,7 +267,7 @@
         </Setter>
     </Style>
 
-    <!-- ==================== СТРОКА С ВЫДЕЛЕНИЕМ ==================== -->
+    <!-- ==================== SELECTION ==================== -->
 
     <Style x:Key="PG_ListViewItemStyle" TargetType="{x:Type ListViewItem}">
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -314,7 +313,7 @@
         </Setter>
     </Style>
 
-    <!-- ==================== СПЛИТТЕР ДЛЯ ОПИСАНИЯ ==================== -->
+    <!-- ==================== SPLITTER ==================== -->
 
     <Style x:Key="PG_RowSplitterStyle" TargetType="{x:Type GridSplitter}">
         <Setter Property="Background" Value="Transparent"/>
@@ -348,7 +347,7 @@
         </Setter>
     </Style>
 
-    <!-- ==================== КОНТРОЛ ==================== -->
+    <!-- ==================== PROPERTY GRID ==================== -->
 
     <Style TargetType="{x:Type local:PropertyGrid}">
         <Setter Property="Background" Value="{StaticResource PG.Background}"/>
