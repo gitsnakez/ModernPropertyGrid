@@ -8,7 +8,9 @@ public class PropertyItemViewModel : INotifyPropertyChanged
 {
     // 3 знака после запятой (поставьте 2, если нужно строго 2)
     private const int FloatDecimals = 3;
+    public object Source => _source;
 
+    public event EventHandler<PropertyValueChangedEventArgs>? ValueChanged;
     private readonly object _source;
     private readonly PropertyDescriptor _descriptor;
 
@@ -56,6 +58,8 @@ public class PropertyItemViewModel : INotifyPropertyChanged
         {
             try
             {
+                object? oldValue = _descriptor.GetValue(_source);
+
                 if (value is string s && PropertyType != typeof(string))
                 {
                     if (string.IsNullOrEmpty(s)) return;
@@ -72,9 +76,17 @@ public class PropertyItemViewModel : INotifyPropertyChanged
                 }
 
                 _descriptor.SetValue(_source, value);
+
                 OnPropertyChanged(nameof(Value));
                 OnPropertyChanged(nameof(SliderValue));
                 OnPropertyChanged(nameof(ValueText));
+
+                if (!Equals(oldValue, value))
+                {
+                    ValueChanged?.Invoke(
+                        this,
+                        new PropertyValueChangedEventArgs(_source, Name, oldValue, value));
+                }
             }
             catch
             {

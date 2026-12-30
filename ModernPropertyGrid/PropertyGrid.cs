@@ -21,6 +21,9 @@ public class PropertyGrid : Control
             new FrameworkPropertyMetadata(typeof(PropertyGrid)));
     }
 
+    public event EventHandler<PropertyValueChangedEventArgs>? PropertyValueChanged;
+
+
     public static readonly DependencyProperty SelectedObjectProperty =
         DependencyProperty.Register(
             nameof(SelectedObject),
@@ -98,6 +101,19 @@ public class PropertyGrid : Control
 
     public string SelectedTypeName =>
         (string)GetValue(SelectedTypeNameProperty);
+
+    public static readonly DependencyProperty IsTypeNameVisibleProperty =
+    DependencyProperty.Register(
+        nameof(IsTypeNameVisible),
+        typeof(bool),
+        typeof(PropertyGrid),
+        new PropertyMetadata(true));
+
+    public bool IsTypeNameVisible
+    {
+        get => (bool)GetValue(IsTypeNameVisibleProperty);
+        set => SetValue(IsTypeNameVisibleProperty, value);
+    }
 
     private ListView? _list;
     private RadioButton? _btnCategories;
@@ -247,17 +263,31 @@ public class PropertyGrid : Control
     private void Rebuild(object? obj)
     {
         SelectedProperty = null;
+
+        foreach (var p in Properties)
+            p.ValueChanged -= OnItemValueChanged;
+
         Properties.Clear();
         SetValue(SelectedTypeNamePropertyKey, obj?.GetType().Name ?? string.Empty);
 
-        if (obj is null) return;
+        if (obj is null)
+        {
+            ApplyFilter();
+            return;
+        }
 
         foreach (PropertyDescriptor pd in TypeDescriptor.GetProperties(obj))
         {
             if (!pd.IsBrowsable) continue;
-            Properties.Add(new PropertyItemViewModel(obj, pd));
+
+            var vm = new PropertyItemViewModel(obj, pd);
+            vm.ValueChanged += OnItemValueChanged;
+            Properties.Add(vm);
         }
 
         ApplyFilter();
     }
+
+    private void OnItemValueChanged(object? sender, PropertyValueChangedEventArgs e)
+        => PropertyValueChanged?.Invoke(this, e);
 }

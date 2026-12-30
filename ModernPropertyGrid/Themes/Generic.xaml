@@ -419,12 +419,25 @@
 
                                     <TextBlock Grid.Row="0" Grid.Column="1"
                                                Text="{Binding SelectedTypeName,
-                                               RelativeSource={RelativeSource TemplatedParent},
-                                               TargetNullValue=''}"
+                                                      RelativeSource={RelativeSource TemplatedParent},
+                                                      TargetNullValue=''}"
                                                Foreground="{StaticResource PG.TextDim}"
                                                HorizontalAlignment="Right"
                                                VerticalAlignment="Center"
-                                               Margin="8,0,0,0"/>
+                                               Margin="8,0,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsTypeNameVisible,
+                                                            RelativeSource={RelativeSource TemplatedParent}}"
+                                                            Value="True">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
 
                                     <!-- Кнопки режима + поиск -->
                                     <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,4,0,0">
@@ -461,8 +474,6 @@
                                                      Background="{StaticResource PG.ColumnHeaderBackground}"
                                                      Foreground="{StaticResource PG.Text}"
                                                      CaretBrush="{StaticResource PG.Text}"
-                                                     BorderBrush="{StaticResource PG.BorderDark}"
-                                                     BorderThickness="1"
                                                      Padding="4,0,20,0"
                                                      Height="22"
                                                      VerticalContentAlignment="Center"
