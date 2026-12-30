@@ -8,6 +8,8 @@ using System.Windows.Input;
 namespace ModernPropertyGrid;
 
 [TemplatePart(Name = "PART_List", Type = typeof(ListView))]
+[TemplatePart(Name = "PART_BtnCategories", Type = typeof(RadioButton))]
+[TemplatePart(Name = "PART_BtnAlphabetical", Type = typeof(RadioButton))]
 public class PropertyGrid : Control
 {
     static PropertyGrid()
@@ -28,6 +30,19 @@ public class PropertyGrid : Control
     {
         get => GetValue(SelectedObjectProperty);
         set => SetValue(SelectedObjectProperty, value);
+    }
+
+    public static readonly DependencyProperty GroupModeProperty =
+        DependencyProperty.Register(
+            nameof(GroupMode),
+            typeof(PropertyGroupMode),
+            typeof(PropertyGrid),
+            new PropertyMetadata(PropertyGroupMode.Categories, OnGroupModeChanged));
+
+    public PropertyGroupMode GroupMode
+    {
+        get => (PropertyGroupMode)GetValue(GroupModeProperty);
+        set => SetValue(GroupModeProperty, value);
     }
 
     public static readonly DependencyProperty SelectedPropertyProperty =
@@ -70,25 +85,80 @@ public class PropertyGrid : Control
         (string)GetValue(SelectedTypeNameProperty);
 
     private ListView? _list;
+    private RadioButton? _btnCategories;
+    private RadioButton? _btnAlphabetical;
 
     public PropertyGrid()
     {
         SetValue(PropertiesPropertyKey, new ObservableCollection<PropertyItemViewModel>());
-
-        var view = CollectionViewSource.GetDefaultView(Properties);
-        view.GroupDescriptions.Add(
-            new PropertyGroupDescription(nameof(PropertyItemViewModel.Category)));
+        ApplyGroupMode();
     }
 
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
+
         _list = GetTemplateChild("PART_List") as ListView;
         if (_list != null)
         {
             _list.SizeChanged += OnListSizeChanged;
             UpdateColumnWidths();
         }
+
+        _btnCategories = GetTemplateChild("PART_BtnCategories") as RadioButton;
+        _btnAlphabetical = GetTemplateChild("PART_BtnAlphabetical") as RadioButton;
+
+        if (_btnCategories != null)
+            _btnCategories.Checked += OnCategoriesChecked;
+        if (_btnAlphabetical != null)
+            _btnAlphabetical.Checked += OnAlphabeticalChecked;
+
+        UpdateModeButtons();
+    }
+
+    private static void OnGroupModeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var pg = (PropertyGrid)d;
+        pg.ApplyGroupMode();
+        pg.UpdateModeButtons();
+    }
+
+    private void OnCategoriesChecked(object? sender, RoutedEventArgs e)
+        => GroupMode = PropertyGroupMode.Categories;
+
+    private void OnAlphabeticalChecked(object? sender, RoutedEventArgs e)
+        => GroupMode = PropertyGroupMode.Alphabetical;
+
+    private void UpdateModeButtons()
+    {
+        if (_btnCategories != null)
+            _btnCategories.IsChecked = GroupMode == PropertyGroupMode.Categories;
+        if (_btnAlphabetical != null)
+            _btnAlphabetical.IsChecked = GroupMode == PropertyGroupMode.Alphabetical;
+    }
+
+    private void ApplyGroupMode()
+    {
+        var view = CollectionViewSource.GetDefaultView(Properties);
+        view.GroupDescriptions.Clear();
+        view.SortDescriptions.Clear();
+
+        if (GroupMode == PropertyGroupMode.Categories)
+        {
+            view.GroupDescriptions.Add(
+                new PropertyGroupDescription(nameof(PropertyItemViewModel.Category)));
+            view.SortDescriptions.Add(
+                new SortDescription(nameof(PropertyItemViewModel.Category), ListSortDirection.Ascending));
+            view.SortDescriptions.Add(
+                new SortDescription(nameof(PropertyItemViewModel.DisplayName), ListSortDirection.Ascending));
+        }
+        else
+        {
+            view.SortDescriptions.Add(
+                new SortDescription(nameof(PropertyItemViewModel.DisplayName), ListSortDirection.Ascending));
+        }
+
+        view.Refresh();
     }
 
     private void OnListSizeChanged(object sender, SizeChangedEventArgs e)

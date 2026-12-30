@@ -7,48 +7,84 @@
         <ResourceDictionary Source="/ModernPropertyGrid;component/MainStylesDictionary.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- ==================== STYLES ==================== -->
-    <SolidColorBrush x:Key="PG.Background" Color="#1E1E1E"/>
-    <SolidColorBrush x:Key="PG.HeaderBackground" Color="#181818"/>
-    <SolidColorBrush x:Key="PG.ColumnHeaderBackground" Color="#252526"/>
-    <SolidColorBrush x:Key="PG.GroupBackground" Color="#161616"/>
-    <SolidColorBrush x:Key="PG.RowBackground" Color="#242424"/>
-    <SolidColorBrush x:Key="PG.RowHover" Color="#303036"/>
+    <!-- ==================== PALETTE ==================== -->
+    <SolidColorBrush x:Key="PG.Background" Color="#2D2D30"/>
+    <SolidColorBrush x:Key="PG.HeaderBackground" Color="#252526"/>
+    <SolidColorBrush x:Key="PG.ColumnHeaderBackground" Color="#333337"/>
+    <SolidColorBrush x:Key="PG.GroupBackground" Color="#28282B"/>
+    <SolidColorBrush x:Key="PG.RowBackground" Color="#2D2D30"/>
+    <SolidColorBrush x:Key="PG.RowHover" Color="#3E3E42"/>
 
-    <SolidColorBrush x:Key="PG.BorderDark" Color="#0E0E0E"/>
-    <SolidColorBrush x:Key="PG.BorderSubtle" Color="#141414"/>
+    <SolidColorBrush x:Key="PG.BorderDark" Color="#1E1E1E"/>
+    <SolidColorBrush x:Key="PG.BorderSubtle" Color="#252526"/>
 
-    <SolidColorBrush x:Key="PG.Text" Color="#F0F0F0"/>
-    <SolidColorBrush x:Key="PG.TextDim" Color="#A8A8A8"/>
+    <SolidColorBrush x:Key="PG.Text" Color="#F1F1F1"/>
+    <SolidColorBrush x:Key="PG.TextDim" Color="#AAAAAA"/>
 
     <SolidColorBrush x:Key="PG.ValueForeground" Color="#111111"/>
-    <SolidColorBrush x:Key="PG.Selection" Color="#0066CC"/>
-    <SolidColorBrush x:Key="PG.SelectionHover" Color="#0055AA"/>
+    <SolidColorBrush x:Key="PG.Selection" Color="#007ACC"/>
+    <SolidColorBrush x:Key="PG.SelectionHover" Color="#0066AA"/>
 
     <local:SafeToStringConverter x:Key="SafeToStringConverter"/>
+
+    <!-- ==================== VIEW MODE BUTTONS ==================== -->
+
+    <Style x:Key="PG_ModeButtonStyle" TargetType="{x:Type RadioButton}">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Width" Value="22"/>
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource PG.Text}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type RadioButton}">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="Transparent"
+                            BorderThickness="1"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#3E3E42"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource PG.Selection}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#007ACC"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- ==================== EDITORS ==================== -->
 
     <DataTemplate x:Key="PG_StringTemplate">
         <TextBox Style="{StaticResource FlatTextBoxStyle}"
-                 Padding="3,1"
+                 Padding="3,0"
                  MinHeight="20"
+                 Height="22"
                  VerticalContentAlignment="Center"
+                 VerticalAlignment="Stretch"
                  FocusVisualStyle="{x:Null}"
                  Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
                  IsEnabled="{Binding IsEditable}"
-                 Margin="2,1"/>
+                 Margin="2,0"/>
     </DataTemplate>
 
     <DataTemplate x:Key="PG_NumberTemplate">
         <TextBox Style="{StaticResource FlatTextBoxStyle}"
-                 Padding="3,1"
+                 Padding="3,0"
                  MinHeight="20"
+                 Height="22"
                  VerticalContentAlignment="Center"
+                 VerticalAlignment="Stretch"
                  FocusVisualStyle="{x:Null}"
                  Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                  IsEnabled="{Binding IsEditable}"
-                 Margin="2,1"/>
+                 Margin="2,0"/>
     </DataTemplate>
 
     <DataTemplate x:Key="PG_BoolTemplate">
@@ -56,7 +92,7 @@
                   IsEnabled="{Binding IsEditable}"
                   FocusVisualStyle="{x:Null}"
                   HorizontalAlignment="Left"
-                  Margin="5,2"
+                  Margin="5,0"
                   VerticalAlignment="Center">
             <CheckBox.Template>
                 <ControlTemplate TargetType="{x:Type CheckBox}">
@@ -68,7 +104,7 @@
                             SnapsToDevicePixels="True">
                         <Path x:Name="Check"
                               Data="{StaticResource Checkmark}"
-                              Fill="#0066CC"
+                              Fill="#007ACC"
                               Stretch="Uniform"
                               Margin="2"
                               Visibility="Collapsed"/>
@@ -78,7 +114,7 @@
                             <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="#0066CC"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="#007ACC"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Box" Property="Opacity" Value="0.5"/>
@@ -89,19 +125,21 @@
         </CheckBox>
     </DataTemplate>
 
-    <!-- Enum -->
     <DataTemplate x:Key="PG_EnumTemplate">
         <ComboBox Style="{StaticResource FlatStyleComboBox}"
                   ItemsSource="{Binding EnumValues}"
                   SelectedItem="{Binding Value}"
                   IsEnabled="{Binding IsEditable}"
-                  MinHeight="20"
-                  Margin="2,1"/>
+                  Height="22"
+                  VerticalAlignment="Stretch"
+                  VerticalContentAlignment="Center"
+                  FocusVisualStyle="{x:Null}"
+                  Margin="2,0"/>
     </DataTemplate>
 
-    <!-- ClippedValue -->
+    <!-- CLIPPED NUMBER -->
     <DataTemplate x:Key="PG_ClippedNumberTemplate">
-        <Grid Margin="2,1">
+        <Grid Margin="2,0" VerticalAlignment="Stretch">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="64"/>
@@ -109,24 +147,26 @@
 
             <Slider Grid.Column="0"
                     Style="{StaticResource FlatSliderStyle}"
-                    Background="#181818"
+                    Background="#323232"
                     FocusVisualStyle="{x:Null}"
                     Minimum="{Binding Min}"
                     Maximum="{Binding Max}"
                     Value="{Binding SliderValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     IsEnabled="{Binding IsEditable}"
-                    VerticalAlignment="Center"/>
+                    VerticalContentAlignment="Center"
+                    Margin="0"/>
 
             <TextBox Grid.Column="1"
                      Style="{StaticResource FlatTextBoxStyle}"
                      Padding="2,0"
-                     Height="20"
+                     MinHeight="20"
+                     Height="22"
                      VerticalContentAlignment="Center"
+                     VerticalAlignment="Stretch"
                      FocusVisualStyle="{x:Null}"
                      Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                      IsEnabled="{Binding IsEditable}"
-                     Margin="4,0,0,0"
-                     VerticalAlignment="Center"/>
+                     Margin="4,0,0,0"/>
         </Grid>
     </DataTemplate>
 
@@ -135,11 +175,13 @@
         <Border Background="#FFFFFF"
                 BorderBrush="{StaticResource PG.BorderDark}"
                 BorderThickness="1"
-                Margin="2,1"
-                MinHeight="20">
+                Margin="2,0"
+                MinHeight="20"
+                Height="22"
+                VerticalAlignment="Stretch">
             <TextBlock Text="{Binding Value, Converter={StaticResource SafeToStringConverter}}"
                        Foreground="{StaticResource PG.ValueForeground}"
-                       Margin="3,1"
+                       Margin="3,0"
                        TextTrimming="CharacterEllipsis"
                        VerticalAlignment="Center">
                 <TextBlock.ToolTip>
@@ -160,7 +202,7 @@
         ComplexTemplate="{StaticResource PG_ComplexTemplate}"
         FallbackTemplate="{StaticResource PG_ComplexTemplate}"/>
 
-    <!-- EXPANDER -->
+    <!-- ==================== EXPANDER ==================== -->
 
     <Style x:Key="PG_CategoryExpanderStyle" TargetType="{x:Type Expander}">
         <Setter Property="Foreground" Value="#FFFFFF"/>
@@ -206,7 +248,7 @@
                                             <Setter TargetName="Arrow" Property="Height" Value="4"/>
                                         </Trigger>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#222226" TargetName="border"/>
+                                            <Setter Property="Background" Value="#333337" TargetName="border"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -252,7 +294,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#323236"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#3E3E42"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource PG.Selection}"/>
@@ -267,11 +309,11 @@
         </Setter>
     </Style>
 
-    <!-- ==================== SELECTION ==================== -->
+    <!-- ==================== СТРОКА ==================== -->
 
     <Style x:Key="PG_ListViewItemStyle" TargetType="{x:Type ListViewItem}">
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Stretch"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="0"/>
         <Setter Property="Background" Value="{StaticResource PG.RowBackground}"/>
@@ -282,38 +324,23 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ListViewItem}">
                     <Border x:Name="Bd"
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{StaticResource PG.BorderSubtle}"
-                        BorderThickness="0,0,0,1"
-                        TextElement.Foreground="{TemplateBinding Foreground}"
-                        SnapsToDevicePixels="True">
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{StaticResource PG.BorderSubtle}"
+                            BorderThickness="0,0,0,1"
+                            TextElement.Foreground="{TemplateBinding Foreground}"
+                            SnapsToDevicePixels="True">
                         <GridViewRowPresenter Content="{TemplateBinding Content}"
-                                          Columns="{TemplateBinding GridView.ColumnCollection}"
-                                          HorizontalAlignment="Stretch"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                          SnapsToDevicePixels="True"/>
+                                              Columns="{TemplateBinding GridView.ColumnCollection}"
+                                              HorizontalAlignment="Stretch"
+                                              VerticalAlignment="Stretch"
+                                              SnapsToDevicePixels="True"/>
                     </Border>
-                    <!--<ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource PG.RowHover}"/>
-                        </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource PG.Selection}"/>
-                        </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsSelected" Value="True"/>
-                                <Condition Property="IsMouseOver" Value="True"/>
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource PG.SelectionHover}"/>
-                        </MultiTrigger>
-                    </ControlTemplate.Triggers>-->
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
-    <!-- ==================== SPLITTER ==================== -->
+    <!-- ==================== SELECTION ==================== -->
 
     <Style x:Key="PG_RowSplitterStyle" TargetType="{x:Type GridSplitter}">
         <Setter Property="Background" Value="Transparent"/>
@@ -335,11 +362,11 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="line" Property="Height" Value="3"/>
-                            <Setter TargetName="line" Property="Fill" Value="#0066CC"/>
+                            <Setter TargetName="line" Property="Fill" Value="#007ACC"/>
                         </Trigger>
                         <Trigger Property="IsDragging" Value="True">
                             <Setter TargetName="line" Property="Height" Value="3"/>
-                            <Setter TargetName="line" Property="Fill" Value="#0055AA"/>
+                            <Setter TargetName="line" Property="Fill" Value="#0066AA"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -368,24 +395,58 @@
                                 <RowDefinition Height="72" MinHeight="32"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Шапка -->
+                            <!-- Шапка: Title сверху, кнопки под ним -->
                             <Border Grid.Row="0"
                                     Background="{StaticResource PG.HeaderBackground}"
                                     BorderBrush="{StaticResource PG.BorderDark}"
                                     BorderThickness="0,0,0,1"
                                     Padding="6,4">
-                                <DockPanel>
-                                    <TextBlock Text="Properties"
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="0"
+                                               Text="Properties"
                                                FontWeight="SemiBold"
                                                Foreground="{StaticResource PG.Text}"
-                                               DockPanel.Dock="Left"/>
-                                    <TextBlock Text="{Binding SelectedTypeName,
+                                               VerticalAlignment="Center"/>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="1"
+                                               Text="{Binding SelectedTypeName,
                                                       RelativeSource={RelativeSource TemplatedParent},
                                                       TargetNullValue=''}"
                                                Foreground="{StaticResource PG.TextDim}"
                                                HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
                                                Margin="8,0,0,0"/>
-                                </DockPanel>
+
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                                                Orientation="Horizontal"
+                                                Margin="0,4,0,0">
+                                        <RadioButton x:Name="PART_BtnCategories"
+                                                     Style="{StaticResource PG_ModeButtonStyle}"
+                                                     GroupName="PG_GroupMode"
+                                                     ToolTip="Group by category">
+                                            <Path Style="{StaticResource byCategories_propg}"
+                                                  Width="14" Height="14"/>
+                                        </RadioButton>
+
+                                        <RadioButton x:Name="PART_BtnAlphabetical"
+                                                     Style="{StaticResource PG_ModeButtonStyle}"
+                                                     GroupName="PG_GroupMode"
+                                                     ToolTip="Sort alphabetically"
+                                                     Margin="2,0,0,0">
+                                            <Path Style="{StaticResource byAlphobet_propg}"
+                                                  Width="14" Height="14"/>
+                                        </RadioButton>
+                                    </StackPanel>
+                                </Grid>
                             </Border>
 
                             <!-- Таблица -->
@@ -402,7 +463,6 @@
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                       ScrollViewer.VerticalScrollBarVisibility="Auto">
 
-                                <!-- Пробрасываем стиль ScrollBar из MainStylesDictionary -->
                                 <ListView.Resources>
                                     <Style TargetType="{x:Type ScrollBar}"
                                            BasedOn="{StaticResource {x:Type ScrollBar}}"/>
@@ -443,14 +503,14 @@
                                                         Width="300">
                                             <GridViewColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <!-- Больше нет общего белого фона у всей ячейки -->
                                                     <Border BorderBrush="{StaticResource PG.BorderDark}"
-                                                            BorderThickness="1,0,0,1"
+                                                            BorderThickness="1,0,0,0"
                                                             Background="Transparent"
-                                                            MinHeight="24">
+                                                            MinHeight="22"
+                                                            VerticalAlignment="Stretch">
                                                         <ContentControl Content="{Binding}"
                                                                         HorizontalContentAlignment="Stretch"
-                                                                        VerticalContentAlignment="Center"
+                                                                        VerticalContentAlignment="Stretch"
                                                                         FocusVisualStyle="{x:Null}"
                                                                         ContentTemplateSelector="{StaticResource PG_ValueTemplateSelector}"/>
                                                     </Border>
@@ -475,12 +535,68 @@
                                     Padding="6,4">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
-                                    <TextBlock TextWrapping="Wrap"
-                                               Foreground="{StaticResource PG.Text}"
-                                               Opacity="0.85"
-                                               Text="{Binding SelectedProperty.Description,
-                                                      RelativeSource={RelativeSource TemplatedParent},
-                                                      TargetNullValue='Select a property to see its description'}"/>
+                                    <Grid>
+                                        <!-- Заглушка, когда ничего не выбрано -->
+                                        <TextBlock Text="Select a property to see its description"
+                                                   Foreground="{StaticResource PG.Text}"
+                                                   Opacity="0.65"
+                                                   TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedProperty,
+                                                                     RelativeSource={RelativeSource TemplatedParent}}"
+                                                                     Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <!-- Имя свойства + описание -->
+                                        <StackPanel>
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedProperty,
+                                                                     RelativeSource={RelativeSource TemplatedParent}}"
+                                                                     Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+
+                                            <TextBlock Text="{Binding SelectedProperty.DisplayName,
+                                                       RelativeSource={RelativeSource TemplatedParent}}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource PG.Text}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,0,0,2"/>
+
+                                            <TextBlock Text="{Binding SelectedProperty.Description,
+                                                       RelativeSource={RelativeSource TemplatedParent}}"
+                                                       Foreground="{StaticResource PG.Text}"
+                                                       Opacity="0.8"
+                                                       TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding SelectedProperty.Description,
+                                                                         RelativeSource={RelativeSource TemplatedParent}}"
+                                                                         Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
                                 </ScrollViewer>
                             </Border>
                         </Grid>
