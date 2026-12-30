@@ -395,7 +395,7 @@
                                 <RowDefinition Height="72" MinHeight="32"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Шапка: Title сверху, кнопки под ним -->
+                            <!-- Шапка -->
                             <Border Grid.Row="0"
                                     Background="{StaticResource PG.HeaderBackground}"
                                     BorderBrush="{StaticResource PG.BorderDark}"
@@ -419,33 +419,113 @@
 
                                     <TextBlock Grid.Row="0" Grid.Column="1"
                                                Text="{Binding SelectedTypeName,
-                                                      RelativeSource={RelativeSource TemplatedParent},
-                                                      TargetNullValue=''}"
+                                               RelativeSource={RelativeSource TemplatedParent},
+                                               TargetNullValue=''}"
                                                Foreground="{StaticResource PG.TextDim}"
                                                HorizontalAlignment="Right"
                                                VerticalAlignment="Center"
                                                Margin="8,0,0,0"/>
 
-                                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                                                Orientation="Horizontal"
-                                                Margin="0,4,0,0">
-                                        <RadioButton x:Name="PART_BtnCategories"
-                                                     Style="{StaticResource PG_ModeButtonStyle}"
-                                                     GroupName="PG_GroupMode"
-                                                     ToolTip="Group by category">
-                                            <Path Style="{StaticResource byCategories_propg}"
-                                                  Width="14" Height="14"/>
-                                        </RadioButton>
+                                    <!-- Кнопки режима + поиск -->
+                                    <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
 
-                                        <RadioButton x:Name="PART_BtnAlphabetical"
-                                                     Style="{StaticResource PG_ModeButtonStyle}"
-                                                     GroupName="PG_GroupMode"
-                                                     ToolTip="Sort alphabetically"
-                                                     Margin="2,0,0,0">
-                                            <Path Style="{StaticResource byAlphobet_propg}"
-                                                  Width="14" Height="14"/>
-                                        </RadioButton>
-                                    </StackPanel>
+                                        <StackPanel Grid.Column="0"
+                                                    Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <RadioButton x:Name="PART_BtnCategories"
+                                                         Style="{StaticResource PG_ModeButtonStyle}"
+                                                         GroupName="PG_GroupMode"
+                                                         ToolTip="Group by category">
+                                                <Path Style="{StaticResource byCategories_propg}"
+                                                      Width="14" Height="14"/>
+                                            </RadioButton>
+
+                                            <RadioButton x:Name="PART_BtnAlphabetical"
+                                                         Style="{StaticResource PG_ModeButtonStyle}"
+                                                         GroupName="PG_GroupMode"
+                                                         ToolTip="Sort alphabetically"
+                                                         Margin="2,0,0,0">
+                                                <Path Style="{StaticResource byAlphobet_propg}"
+                                                      Width="14" Height="14"/>
+                                            </RadioButton>
+                                        </StackPanel>
+
+                                        <!-- Поиск -->
+                                        <Grid Grid.Column="1" Margin="8,0,0,0">
+                                            <TextBox x:Name="PART_SearchBox"
+                                                     Style="{StaticResource FlatTextBoxStyle}"
+                                                     Background="{StaticResource PG.ColumnHeaderBackground}"
+                                                     Foreground="{StaticResource PG.Text}"
+                                                     CaretBrush="{StaticResource PG.Text}"
+                                                     BorderBrush="{StaticResource PG.BorderDark}"
+                                                     BorderThickness="1"
+                                                     Padding="4,0,20,0"
+                                                     Height="22"
+                                                     VerticalContentAlignment="Center"
+                                                     FocusVisualStyle="{x:Null}"
+                                                     Text="{Binding SearchText,
+                                                     RelativeSource={RelativeSource TemplatedParent},
+                                                     UpdateSourceTrigger=PropertyChanged}"/>
+
+                                            <!-- Placeholder -->
+                                            <TextBlock Text="Search..."
+                                                       Foreground="{StaticResource PG.TextDim}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="6,0,0,0"
+                                                       IsHitTestVisible="False">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Text, ElementName=PART_SearchBox}" Value="">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+
+                                            <!-- Кнопка очистки -->
+                                            <Button x:Name="PART_ClearSearch"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center"
+                                                    Width="18" Height="18"
+                                                    Margin="0,0,2,0"
+                                                    Background="Transparent"
+                                                    BorderThickness="0"
+                                                    Focusable="False"
+                                                    Cursor="Hand">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Text, ElementName=PART_SearchBox}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Text, ElementName=PART_SearchBox}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="Transparent">
+                                                            <Path Style="{StaticResource close_cross}"
+                                      Width="8" Height="8"
+                                      Fill="{StaticResource PG.TextDim}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </Grid>
+                                    </Grid>
                                 </Grid>
                             </Border>
 

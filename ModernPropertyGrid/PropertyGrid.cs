@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -10,6 +11,7 @@ namespace ModernPropertyGrid;
 [TemplatePart(Name = "PART_List", Type = typeof(ListView))]
 [TemplatePart(Name = "PART_BtnCategories", Type = typeof(RadioButton))]
 [TemplatePart(Name = "PART_BtnAlphabetical", Type = typeof(RadioButton))]
+[TemplatePart(Name = "PART_ClearSearch", Type = typeof(Button))]
 public class PropertyGrid : Control
 {
     static PropertyGrid()
@@ -43,6 +45,19 @@ public class PropertyGrid : Control
     {
         get => (PropertyGroupMode)GetValue(GroupModeProperty);
         set => SetValue(GroupModeProperty, value);
+    }
+
+    public static readonly DependencyProperty SearchTextProperty =
+        DependencyProperty.Register(
+            nameof(SearchText),
+            typeof(string),
+            typeof(PropertyGrid),
+            new PropertyMetadata(string.Empty, OnSearchTextChanged));
+
+    public string SearchText
+    {
+        get => (string)GetValue(SearchTextProperty);
+        set => SetValue(SearchTextProperty, value);
     }
 
     public static readonly DependencyProperty SelectedPropertyProperty =
@@ -87,11 +102,13 @@ public class PropertyGrid : Control
     private ListView? _list;
     private RadioButton? _btnCategories;
     private RadioButton? _btnAlphabetical;
+    private Button? _btnClearSearch;
 
     public PropertyGrid()
     {
         SetValue(PropertiesPropertyKey, new ObservableCollection<PropertyItemViewModel>());
         ApplyGroupMode();
+        ApplyFilter();
     }
 
     public override void OnApplyTemplate()
@@ -107,14 +124,23 @@ public class PropertyGrid : Control
 
         _btnCategories = GetTemplateChild("PART_BtnCategories") as RadioButton;
         _btnAlphabetical = GetTemplateChild("PART_BtnAlphabetical") as RadioButton;
+        _btnClearSearch = GetTemplateChild("PART_ClearSearch") as Button;
 
         if (_btnCategories != null)
             _btnCategories.Checked += OnCategoriesChecked;
         if (_btnAlphabetical != null)
             _btnAlphabetical.Checked += OnAlphabeticalChecked;
+        if (_btnClearSearch != null)
+            _btnClearSearch.Click += OnClearSearchClick;
 
         UpdateModeButtons();
     }
+
+    private void OnClearSearchClick(object sender, RoutedEventArgs e)
+        => SearchText = string.Empty;
+
+    private static void OnSearchTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        => ((PropertyGrid)d).ApplyFilter();
 
     private static void OnGroupModeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -156,6 +182,30 @@ public class PropertyGrid : Control
         {
             view.SortDescriptions.Add(
                 new SortDescription(nameof(PropertyItemViewModel.DisplayName), ListSortDirection.Ascending));
+        }
+
+        view.Refresh();
+    }
+
+    private void ApplyFilter()
+    {
+        var view = CollectionViewSource.GetDefaultView(Properties);
+
+        if (string.IsNullOrWhiteSpace(SearchText))
+        {
+            view.Filter = null;
+        }
+        else
+        {
+            string query = SearchText.Trim();
+            view.Filter = item =>
+            {
+                if (item is not PropertyItemViewModel vm) return false;
+
+                return (vm.DisplayName?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                       (vm.Name?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                       (vm.Category?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+            };
         }
 
         view.Refresh();
@@ -207,5 +257,7 @@ public class PropertyGrid : Control
             if (!pd.IsBrowsable) continue;
             Properties.Add(new PropertyItemViewModel(obj, pd));
         }
+
+        ApplyFilter();
     }
 }
