@@ -29,4 +29,7 @@ public class SampleObject
 
     [Browsable(false)]
     public string Hidden { get; set; } = "not shown";
+
+    [Category("General"), Description("Список строчных элементов.")]
+    public List<String> Strings { get; set; } = new List<String>() { "str", "hello", "world" };
 }
