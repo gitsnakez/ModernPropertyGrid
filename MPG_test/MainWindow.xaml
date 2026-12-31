@@ -8,6 +8,6 @@
         mc:Ignorable="d" x:Name="_this" WindowStyle="None"
         Title="MainWindow" Height="800" Width="450" WindowStartupLocation="CenterScreen" ResizeMode="NoResize">
     <Grid>
-        <mpg:PropertyGrid x:Name="Grid" IsTypeNameVisible="False"/> <!--SelectedObject="{Binding ElementName=_this}"-->
+        <mpg:PropertyGrid x:Name="Grid" SelectedObject="{Binding ElementName=_this}" IsTypeNameVisible="False"/> <!--SelectedObject="{Binding ElementName=_this}"-->
     </Grid>
 </Window>

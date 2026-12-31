@@ -110,6 +110,11 @@ public class PropertyItemViewModel : INotifyPropertyChanged
                 if (value is string s && PropertyType != typeof(string))
                 {
                     if (string.IsNullOrEmpty(s)) return;
+
+                    var t = Nullable.GetUnderlyingType(PropertyType) ?? PropertyType;
+                    if (t == typeof(float) || t == typeof(double) || t == typeof(decimal))
+                        s = s.Replace('.', CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator[0]);
+
                     var conv = TypeDescriptor.GetConverter(PropertyType);
                     if (conv.CanConvertFrom(typeof(string)))
                         value = conv.ConvertFromString(null, CultureInfo.CurrentCulture, s);
@@ -160,14 +165,22 @@ public class PropertyItemViewModel : INotifyPropertyChanged
                     _ => v.ToString() ?? string.Empty
                 };
             }
-            catch
+            catch(Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[PG] Value set failed for {Name}: {ex}");
+                OnPropertyChanged(nameof(Value));
+                OnPropertyChanged(nameof(SliderValue));
+                OnPropertyChanged(nameof(ValueText));
                 return string.Empty;
             }
         }
         set
         {
-            if (string.IsNullOrWhiteSpace(value)) return;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                OnPropertyChanged(nameof(ValueText));
+                return;
+            }
             Value = value;
         }
     }

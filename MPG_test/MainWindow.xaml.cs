@@ -18,6 +18,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Grid.SelectedObject = new SampleObject();
+        //Grid.SelectedObject = new SampleObject();
     }
 }

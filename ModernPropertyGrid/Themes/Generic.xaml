@@ -351,6 +351,7 @@
              VerticalContentAlignment="Center"
              VerticalAlignment="Stretch"
              FocusVisualStyle="{x:Null}"
+             local:TextBoxBehaviors.CommitOnEnter="True"
              Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
              IsEnabled="{Binding IsEditable}"
              Margin="2,0"/>
