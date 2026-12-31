@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using System.Windows.Input;
 using System.Windows.Media;
 
 namespace ModernPropertyGrid;
@@ -23,7 +26,6 @@ public class PropertyGrid : Control
     }
 
     public event EventHandler<PropertyValueChangedEventArgs>? PropertyValueChanged;
-
 
     public static readonly DependencyProperty SelectedObjectProperty =
         DependencyProperty.Register(
@@ -104,11 +106,11 @@ public class PropertyGrid : Control
         (string)GetValue(SelectedTypeNameProperty);
 
     public static readonly DependencyProperty IsTypeNameVisibleProperty =
-    DependencyProperty.Register(
-        nameof(IsTypeNameVisible),
-        typeof(bool),
-        typeof(PropertyGrid),
-        new PropertyMetadata(true));
+        DependencyProperty.Register(
+            nameof(IsTypeNameVisible),
+            typeof(bool),
+            typeof(PropertyGrid),
+            new PropertyMetadata(true));
 
     public bool IsTypeNameVisible
     {
@@ -120,6 +122,11 @@ public class PropertyGrid : Control
     private RadioButton? _btnCategories;
     private RadioButton? _btnAlphabetical;
     private Button? _btnClearSearch;
+
+    private Dictionary<PropertyItemViewModel, bool>? _preSearchExpandState;
+    private CancellationTokenSource? _searchCts;
+    private int _searchVersion;
+    private const int SearchDebounceMs = 200;
 
     public PropertyGrid()
     {
@@ -240,7 +247,6 @@ public class PropertyGrid : Control
         }
     }
 
-
     private void OnClearSearchClick(object sender, RoutedEventArgs e)
         => SearchText = string.Empty;
 
@@ -293,35 +299,259 @@ public class PropertyGrid : Control
         view.Refresh();
     }
 
+    // ==================== ПОИСК ====================
+
     private void ApplyFilter()
     {
-        var view = CollectionViewSource.GetDefaultView(Properties);
-
         if (string.IsNullOrWhiteSpace(SearchText))
         {
+            CancelPendingSearch();
+            var view = CollectionViewSource.GetDefaultView(Properties);
             view.Filter = null;
+            RestoreExpandState();
+            view.Refresh();
+            return;
         }
-        else
-        {
-            string query = SearchText.Trim();
-            view.Filter = item =>
-            {
-                if (item is not PropertyItemViewModel vm) return false;
 
-                return (vm.DisplayName?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                       (vm.Name?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) ||
-                       (vm.Category?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
-            };
+        ScheduleSearch();
+    }
+
+    private void CancelPendingSearch()
+    {
+        _searchVersion++;
+        _searchCts?.Cancel();
+        _searchCts = null; // не Dispose сразу — GC соберёт; избегаем гонок с активными регистрациями
+    }
+
+    private void ScheduleSearch()
+    {
+        CancelPendingSearch();
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+        int version = _searchVersion;
+        _ = DebouncedSearchAsync(version, cts.Token);
+    }
+
+    private async Task DebouncedSearchAsync(int version, CancellationToken token)
+    {
+        // Отмена без исключений: WhenAny завершается, когда сработает либо таймер, либо токен.
+        var delayTask = Task.Delay(SearchDebounceMs);
+        var cancelTask = Task.Delay(Timeout.Infinite, token);
+
+        var finished = await Task.WhenAny(delayTask, cancelTask);
+        if (finished != delayTask) return;
+        if (token.IsCancellationRequested || version != _searchVersion) return;
+
+        await RunSearchAsync(version, token);
+    }
+
+    private async Task RunSearchAsync(int version, CancellationToken token)
+    {
+        string query = SearchText.Trim();
+        object? root = SelectedObject;
+
+        if (root == null)
+        {
+            if (version != _searchVersion) return;
+            var view0 = CollectionViewSource.GetDefaultView(Properties);
+            view0.Filter = item => false;
+            view0.Refresh();
+            return;
+        }
+
+        HashSet<(object Source, string Name)>? subtree;
+        try
+        {
+            // НЕ передаём token в Task.Run — иначе при отмене до старта await бросит TaskCanceledException.
+            subtree = await Task.Run(() => ComputeSubtreeMatches(root, query, token));
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        if (subtree == null) return; // отменено
+        if (token.IsCancellationRequested || version != _searchVersion) return;
+        if (!ReferenceEquals(root, SelectedObject)) return;
+
+        ApplySearchResults(query, subtree);
+    }
+
+    private void ApplySearchResults(string query, HashSet<(object Source, string Name)> subtree)
+    {
+        var view = CollectionViewSource.GetDefaultView(Properties);
+        _preSearchExpandState ??= new Dictionary<PropertyItemViewModel, bool>();
+
+        using (view.DeferRefresh())
+        {
+            // 1) Раскрываем complex-свойства, в чьём поддереве есть совпадения
+            //    (или у которых совпала категория).
+            for (int i = 0; i < Properties.Count; i++)
+            {
+                var vm = Properties[i];
+                if (vm.IsExpanded || !vm.CanExpand || vm.Value == null) continue;
+
+                bool shouldExpand = subtree.Contains((vm.Source, vm.Name));
+                if (!shouldExpand && !string.IsNullOrEmpty(vm.Category) &&
+                    vm.Category.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    shouldExpand = true;
+                }
+
+                if (!shouldExpand) continue;
+
+                if (!_preSearchExpandState.ContainsKey(vm))
+                    _preSearchExpandState[vm] = false;
+
+                vm.IsExpanded = true; // вставит детей после i, цикл подхватит их
+            }
+
+            // 2) Строим множество видимых элементов.
+            var matched = new HashSet<PropertyItemViewModel>();
+            foreach (var vm in Properties)
+            {
+                if (Matches(vm, query) || subtree.Contains((vm.Source, vm.Name)))
+                    matched.Add(vm);
+            }
+
+            view.Filter = item => item is PropertyItemViewModel vm && matched.Contains(vm);
         }
 
         view.Refresh();
     }
+
+    private static bool Matches(PropertyItemViewModel vm, string query)
+    {
+        return (vm.DisplayName?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) ||
+               (vm.Name?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) ||
+               (vm.Category?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    private static bool IsComplexType(Type pt)
+    {
+        if (pt == typeof(string)) return false;
+        if (typeof(System.Collections.IEnumerable).IsAssignableFrom(pt)) return false;
+        if (typeof(Type).IsAssignableFrom(pt)) return false;
+        if (pt.IsPrimitive || pt.IsEnum) return false;
+        if (TypeDescriptor.GetConverter(pt).CanConvertFrom(typeof(string))) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Выполняется в фоновом потоке. Возвращает множество (source, propertyName)
+    /// complex-свойств, в поддереве которых есть совпадения.
+    /// </summary>
+    private static HashSet<(object Source, string Name)>? ComputeSubtreeMatches(object root, string query, CancellationToken token)
+    {
+        var subtree = new HashSet<(object, string)>(SourceNameComparer.Instance);
+        var visited = new HashSet<object>(ReferenceComparer.Instance);
+
+        if (token.IsCancellationRequested) return null;
+
+        Walk(root, 0);
+        return token.IsCancellationRequested ? null : subtree;
+
+        bool Walk(object obj, int depth)
+        {
+            if (token.IsCancellationRequested) return false;
+            if (depth > 8) return false;
+            if (!visited.Add(obj)) return false;
+
+            PropertyDescriptorCollection props;
+            try { props = TypeDescriptor.GetProperties(obj); }
+            catch { return false; }
+
+            bool anyMatch = false;
+
+            foreach (PropertyDescriptor pd in props)
+            {
+                if (token.IsCancellationRequested) return false;
+
+                try
+                {
+                    if (!pd.IsBrowsable) continue;
+
+                    string name = pd.Name;
+                    string display = string.IsNullOrEmpty(pd.DisplayName) ? name : pd.DisplayName;
+
+                    if (display.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        anyMatch = true;
+                    }
+
+                    if (!IsComplexType(pd.PropertyType)) continue;
+
+                    object? value;
+                    try { value = pd.GetValue(obj); }
+                    catch { continue; }
+
+                    if (value == null) continue;
+
+                    if (Walk(value, depth + 1))
+                    {
+                        subtree.Add((obj, name));
+                        anyMatch = true;
+                    }
+                }
+                catch
+                {
+                    // геттеры/атрибуты могут кидать — пропускаем свойство
+                }
+            }
+
+            return anyMatch;
+        }
+    }
+
+    private sealed class ReferenceComparer : IEqualityComparer<object>
+    {
+        public static readonly ReferenceComparer Instance = new();
+        public new bool Equals(object? x, object? y) => ReferenceEquals(x, y);
+        public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
+    }
+
+    private sealed class SourceNameComparer : IEqualityComparer<(object Source, string Name)>
+    {
+        public static readonly SourceNameComparer Instance = new();
+
+        public bool Equals((object Source, string Name) x, (object Source, string Name) y)
+            => ReferenceEquals(x.Source, y.Source) &&
+               string.Equals(x.Name, y.Name, StringComparison.Ordinal);
+
+        public int GetHashCode((object Source, string Name) obj)
+            => unchecked(RuntimeHelpers.GetHashCode(obj.Source) * 397 ^
+                         (obj.Name?.GetHashCode() ?? 0));
+    }
+
+    private void RestoreExpandState()
+    {
+        if (_preSearchExpandState == null) return;
+
+        try
+        {
+            foreach (var kvp in _preSearchExpandState)
+            {
+                if (!kvp.Value && kvp.Key.IsExpanded)
+                    kvp.Key.IsExpanded = false;
+            }
+        }
+        finally
+        {
+            _preSearchExpandState = null;
+        }
+    }
+
+    // ==================== REBUILD ====================
 
     private static void OnSelectedObjectChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         => ((PropertyGrid)d).Rebuild((object?)e.NewValue);
 
     private void Rebuild(object? obj)
     {
+        CancelPendingSearch();
+        _preSearchExpandState = null;
+
         SelectedProperty = null;
 
         foreach (var p in Properties)
@@ -360,7 +590,6 @@ public class PropertyGrid : Control
     {
         if (sender is not PropertyItemViewModel vm) return;
 
-        // Удаляем всех потомков этого элемента (рекурсивно)
         RemoveDescendants(vm);
 
         if (!expanded) return;

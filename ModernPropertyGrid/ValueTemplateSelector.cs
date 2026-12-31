@@ -30,6 +30,10 @@ public class ValueTemplateSelector : DataTemplateSelector
     {
         get; set;
     }
+    public DataTemplate? CollectionTemplate
+    {
+        get; set;
+    }
     public DataTemplate? FallbackTemplate
     {
         get; set;
@@ -39,6 +43,9 @@ public class ValueTemplateSelector : DataTemplateSelector
     {
         if (item is not PropertyItemViewModel vm)
             return base.SelectTemplate(item, container);
+
+        if (vm.IsCollection)
+            return CollectionTemplate ?? FallbackTemplate ?? ComplexTemplate ?? StringTemplate;
 
         if (vm.HasClipRange)
             return ClippedTemplate ?? NumberTemplate ?? FallbackTemplate ?? StringTemplate;

@@ -119,6 +119,81 @@
         </Setter>
     </Style>
 
+    <!-- ==================== COLLECTION ==================== -->
+
+    <DataTemplate x:Key="PG_CollectionTemplate">
+        <Grid Margin="2,0">
+            <ToggleButton x:Name="PART_CollectionToggle"
+                      IsChecked="{Binding IsCollectionOpen, Mode=TwoWay}"
+                      Focusable="False"
+                      Height="25"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch"
+                      Background="#252526"
+                      BorderBrush="#5A5A5E"
+                      BorderThickness="1">
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                        <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="4,0"
+                            SnapsToDevicePixels="True">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                       Text="{Binding CollectionCount, StringFormat='[{0} items]'}"
+                                       Foreground="{StaticResource PG.Text}"
+                                       VerticalAlignment="Center"/>
+                                <Path Grid.Column="1"
+                                  Data="M 0,0 L 4,4 L 8,0 Z"
+                                  Fill="{StaticResource PG.TextDim}"
+                                  Width="8" Height="4"
+                                  Stretch="Uniform"
+                                  VerticalAlignment="Center"
+                                  Margin="6,0,0,0"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="BorderBrush" Value="{StaticResource PG.Selection}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Background" Value="#3E3E42"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ToggleButton.Template>
+            </ToggleButton>
+
+            <Popup IsOpen="{Binding IsCollectionOpen, Mode=TwoWay}"
+               Placement="Bottom"
+               PlacementTarget="{Binding ElementName=PART_CollectionToggle}"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+                <Border Background="{StaticResource PG.Background}"
+                    BorderBrush="{StaticResource PG.BorderDark}"
+                    BorderThickness="1"
+                    MinWidth="200"
+                    MaxHeight="250">
+                    <ListBox ItemsSource="{Binding CollectionItems}"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         ScrollViewer.CanContentScroll="True"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Foreground="{StaticResource PG.Text}"
+                         MaxHeight="240"/>
+                </Border>
+            </Popup>
+        </Grid>
+    </DataTemplate>
+    
     <!-- ==================== FLAT SCROLLBAR ==================== -->
 
     <!-- Кнопка-стрелка: прозрачная, синяя при hover/press -->
@@ -437,6 +512,7 @@
         EnumTemplate="{StaticResource PG_EnumTemplate}"
         ClippedTemplate="{StaticResource PG_ClippedNumberTemplate}"
         ComplexTemplate="{StaticResource PG_ComplexTemplate}"
+        CollectionTemplate="{StaticResource PG_CollectionTemplate}"
         FallbackTemplate="{StaticResource PG_ComplexTemplate}"/>
 
     <!-- ==================== EXPANDER ==================== -->

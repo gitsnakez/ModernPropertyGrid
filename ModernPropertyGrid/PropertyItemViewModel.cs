@@ -1,47 +1,53 @@
 using System;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace ModernPropertyGrid;
 
 public class PropertyItemViewModel : INotifyPropertyChanged
 {
-    // 3 знака после запятой (поставьте 2, если нужно строго 2)
     private const int FloatDecimals = 3;
     public object Source => _source;
 
     public event EventHandler<PropertyValueChangedEventArgs>? ValueChanged;
     private readonly object _source;
     private readonly PropertyDescriptor _descriptor;
+    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
+
+    private readonly ObservableCollection<object> _collectionItems = new();
+    private INotifyCollectionChanged? _collectionNotifier;
+    private int _cachedCount = -1;
+    private bool _isCollectionOpen;
 
     public PropertyItemViewModel(object source, PropertyDescriptor descriptor)
     {
         _source = source;
         _descriptor = descriptor;
+
+        if (IsCollection)
+            SubscribeToCollection();
     }
 
-    // Родитель (null для корневых свойств)
     public PropertyItemViewModel? Parent
     {
         get; set;
     }
 
-    // Категория ребёнка = категория родителя
     public string Category =>
         Parent != null
             ? Parent.Category
             : (string.IsNullOrWhiteSpace(_descriptor.Category) ? "Misc" : _descriptor.Category);
 
-    // Ключ сортировки: у ребёнка начинается с ключа родителя
     public string SortKey
     {
         get
         {
             string own = DisplayName ?? Name ?? string.Empty;
-            return Parent == null
-                ? own
-                : Parent.SortKey + "\u0001" + own;
+            return Parent == null ? own : Parent.SortKey + "\u0001" + own;
         }
     }
 
@@ -66,12 +72,123 @@ public class PropertyItemViewModel : INotifyPropertyChanged
     public double Min => ClipRange?.Min ?? 0;
     public double Max => ClipRange?.Max ?? 1;
 
+    // === КОЛЛЕКЦИИ ===
+    public bool IsCollection =>
+        PropertyType != typeof(string) &&
+        typeof(System.Collections.IEnumerable).IsAssignableFrom(PropertyType);
+
+    public ObservableCollection<object> CollectionItems => _collectionItems;
+
+    public int CollectionCount
+    {
+        get
+        {
+            if (_cachedCount >= 0) return _cachedCount;
+
+            object? v;
+            try { v = _descriptor.GetValue(_source); }
+            catch { return 0; }
+
+            if (v is null) return _cachedCount = 0;
+            if (v is System.Collections.ICollection col) return _cachedCount = col.Count;
+
+            if (v is System.Collections.IEnumerable en && v is not string)
+            {
+                int n = 0;
+                try { foreach (var _ in en) n++; }
+                catch { }
+                return _cachedCount = n;
+            }
+
+            return _cachedCount = 0;
+        }
+    }
+
+    public bool IsCollectionOpen
+    {
+        get => _isCollectionOpen;
+        set
+        {
+            if (_isCollectionOpen == value) return;
+            _isCollectionOpen = value;
+            OnPropertyChanged(nameof(IsCollectionOpen));
+
+            if (value)
+                PopulateCollectionItems();
+        }
+    }
+
+    private void PopulateCollectionItems()
+    {
+        _collectionItems.Clear();
+
+        object? v;
+        try { v = _descriptor.GetValue(_source); }
+        catch { v = null; }
+
+        if (v is System.Collections.IEnumerable en && v is not string)
+        {
+            try
+            {
+                foreach (var item in en)
+                    _collectionItems.Add(item);
+            }
+            catch { }
+        }
+    }
+
+    private void SubscribeToCollection()
+    {
+        if (_collectionNotifier != null)
+        {
+            _collectionNotifier.CollectionChanged -= OnCollectionChanged;
+            _collectionNotifier = null;
+        }
+
+        object? v;
+        try { v = _descriptor.GetValue(_source); }
+        catch { v = null; }
+
+        if (v is INotifyCollectionChanged ncc)
+        {
+            _collectionNotifier = ncc;
+            ncc.CollectionChanged += OnCollectionChanged;
+        }
+
+        _cachedCount = -1;
+        _collectionItems.Clear();
+        OnPropertyChanged(nameof(CollectionCount));
+        OnPropertyChanged(nameof(CollectionItems));
+
+        if (_isCollectionOpen)
+            PopulateCollectionItems();
+    }
+
+    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (_dispatcher.CheckAccess())
+            HandleCollectionChanged();
+        else
+            _dispatcher.BeginInvoke(new Action(HandleCollectionChanged));
+    }
+
+    private void HandleCollectionChanged()
+    {
+        _cachedCount = -1;
+        OnPropertyChanged(nameof(CollectionCount));
+        if (_isCollectionOpen)
+            PopulateCollectionItems();
+    }
+
+    // === COMPLEX ===
     public bool IsComplex =>
-        PropertyType == typeof(object) ||
-        (!PropertyType.IsPrimitive &&
-         !PropertyType.IsEnum &&
-         PropertyType != typeof(string) &&
-         !TypeDescriptor.GetConverter(PropertyType).CanConvertFrom(typeof(string)));
+        !IsCollection &&
+        !typeof(Type).IsAssignableFrom(PropertyType) &&
+        (PropertyType == typeof(object) ||
+         (!PropertyType.IsPrimitive &&
+          !PropertyType.IsEnum &&
+          PropertyType != typeof(string) &&
+          !TypeDescriptor.GetConverter(PropertyType).CanConvertFrom(typeof(string))));
 
     private bool _isExpanded;
     public bool IsExpanded
@@ -100,7 +217,11 @@ public class PropertyItemViewModel : INotifyPropertyChanged
 
     public object? Value
     {
-        get => _descriptor.GetValue(_source);
+        get
+        {
+            try { return _descriptor.GetValue(_source); }
+            catch { return null; }
+        }
         set
         {
             try
@@ -128,6 +249,9 @@ public class PropertyItemViewModel : INotifyPropertyChanged
                 }
 
                 _descriptor.SetValue(_source, value);
+
+                if (IsCollection)
+                    SubscribeToCollection();
 
                 OnPropertyChanged(nameof(Value));
                 OnPropertyChanged(nameof(SliderValue));
@@ -165,7 +289,7 @@ public class PropertyItemViewModel : INotifyPropertyChanged
                     _ => v.ToString() ?? string.Empty
                 };
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[PG] Value set failed for {Name}: {ex}");
                 OnPropertyChanged(nameof(Value));
