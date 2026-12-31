@@ -4,6 +4,21 @@ using ModernPropertyGrid;
 
 namespace MPG_test;
 
+public class TransformSettings
+{
+    [Category("Transform"), Description("Прозрачность от 0 до 1.")]
+    [ClippedValue(0, 1)]
+    public float Opacity { get; set; } = 0.5f;
+
+    [Category("Transform"), Description("Приоритет от 1 до 10.")]
+    [ClippedValue(1, 10)]
+    public int Priority { get; set; } = 5;
+
+    [Category("Transform"), Description("Угол поворота.")]
+    public float Rotation { get; set; } = 0f;
+}
+
+
 public class SampleObject
 {
     [Category("General"), Description("Имя объекта.")]
@@ -32,4 +47,7 @@ public class SampleObject
 
     [Category("General"), Description("Список строчных элементов.")]
     public List<String> Strings { get; set; } = new List<String>() { "str", "hello", "world" };
+
+    [Category("Transform"), Description("Настройки трансформации.")]
+    public TransformSettings Transform { get; set; } = new();
 }

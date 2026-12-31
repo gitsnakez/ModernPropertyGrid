@@ -27,6 +27,7 @@
     <SolidColorBrush x:Key="PG.SelectionHover" Color="#0066AA"/>
 
     <local:SafeToStringConverter x:Key="SafeToStringConverter"/>
+    <local:BoolToVisibilityConverter x:Key="BoolToVis"/>
 
     <!-- ==================== STYLES ==================== -->
 
@@ -116,6 +117,183 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- ==================== FLAT SCROLLBAR ==================== -->
+
+    <!-- Кнопка-стрелка: прозрачная, синяя при hover/press -->
+    <Style x:Key="PG_ScrollArrowButton" TargetType="{x:Type RepeatButton}">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type RepeatButton}">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#007ACC"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#0066AA"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Ползунок: плоский прямоугольник, синий при наведении и перетаскивании -->
+    <Style x:Key="PG_ScrollThumb" TargetType="{x:Type Thumb}">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Background" Value="#5A5A5E"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                        CornerRadius="0"/>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#007ACC"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#0066AA"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Вертикальный шаблон -->
+    <ControlTemplate x:Key="PG_VerticalScrollBarTemplate" TargetType="{x:Type ScrollBar}">
+        <Border Background="{TemplateBinding Background}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="14"/>
+                </Grid.RowDefinitions>
+
+                <!-- Стрелка вверх -->
+                <RepeatButton Grid.Row="0"
+                          Command="ScrollBar.LineUpCommand"
+                          Style="{StaticResource PG_ScrollArrowButton}">
+                    <Path Data="M 0,4 L 4,0 L 8,4 Z"
+                      Fill="#AAAAAA"
+                      Width="8" Height="4"
+                      Stretch="Uniform"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"/>
+                </RepeatButton>
+
+                <!-- Дорожка -->
+                <Track x:Name="PART_Track" Grid.Row="1"
+                   Orientation="Vertical"
+                   IsDirectionReversed="True">
+                    <Track.DecreaseRepeatButton>
+                        <RepeatButton Command="ScrollBar.PageUpCommand"
+                                  Style="{StaticResource PG_ScrollArrowButton}"
+                                  Opacity="0"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.Thumb>
+                        <Thumb Style="{StaticResource PG_ScrollThumb}"
+                           MinHeight="24"/>
+                    </Track.Thumb>
+                    <Track.IncreaseRepeatButton>
+                        <RepeatButton Command="ScrollBar.PageDownCommand"
+                                  Style="{StaticResource PG_ScrollArrowButton}"
+                                  Opacity="0"/>
+                    </Track.IncreaseRepeatButton>
+                </Track>
+
+                <!-- Стрелка вниз -->
+                <RepeatButton Grid.Row="2"
+                          Command="ScrollBar.LineDownCommand"
+                          Style="{StaticResource PG_ScrollArrowButton}">
+                    <Path Data="M 0,0 L 4,4 L 8,0 Z"
+                      Fill="#AAAAAA"
+                      Width="8" Height="4"
+                      Stretch="Uniform"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"/>
+                </RepeatButton>
+            </Grid>
+        </Border>
+    </ControlTemplate>
+
+    <!-- Горизонтальный шаблон -->
+    <ControlTemplate x:Key="PG_HorizontalScrollBarTemplate" TargetType="{x:Type ScrollBar}">
+        <Border Background="{TemplateBinding Background}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                </Grid.ColumnDefinitions>
+
+                <RepeatButton Grid.Column="0"
+                          Command="ScrollBar.LineLeftCommand"
+                          Style="{StaticResource PG_ScrollArrowButton}">
+                    <Path Data="M 4,0 L 0,4 L 4,8 Z"
+                      Fill="#AAAAAA"
+                      Width="4" Height="8"
+                      Stretch="Uniform"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"/>
+                </RepeatButton>
+
+                <Track x:Name="PART_Track" Grid.Column="1"
+                   Orientation="Horizontal"
+                   IsDirectionReversed="False">
+                    <Track.DecreaseRepeatButton>
+                        <RepeatButton Command="ScrollBar.PageLeftCommand"
+                                  Style="{StaticResource PG_ScrollArrowButton}"
+                                  Opacity="0"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.Thumb>
+                        <Thumb Style="{StaticResource PG_ScrollThumb}"
+                           MinWidth="24"/>
+                    </Track.Thumb>
+                    <Track.IncreaseRepeatButton>
+                        <RepeatButton Command="ScrollBar.PageRightCommand"
+                                  Style="{StaticResource PG_ScrollArrowButton}"
+                                  Opacity="0"/>
+                    </Track.IncreaseRepeatButton>
+                </Track>
+
+                <RepeatButton Grid.Column="2"
+                          Command="ScrollBar.LineRightCommand"
+                          Style="{StaticResource PG_ScrollArrowButton}">
+                    <Path Data="M 0,0 L 4,4 L 0,8 Z"
+                      Fill="#AAAAAA"
+                      Width="4" Height="8"
+                      Stretch="Uniform"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"/>
+                </RepeatButton>
+            </Grid>
+        </Border>
+    </ControlTemplate>
+
+    <!-- Неявный стиль: применяется ко всем ScrollBar в области видимости -->
+    <Style TargetType="{x:Type ScrollBar}">
+        <Setter Property="Background" Value="#252526"/>
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="MinWidth" Value="14"/>
+        <Setter Property="Template" Value="{StaticResource PG_VerticalScrollBarTemplate}"/>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto"/>
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="Height" Value="14"/>
+                <Setter Property="MinHeight" Value="14"/>
+                <Setter Property="Template" Value="{StaticResource PG_HorizontalScrollBarTemplate}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- ==================== VIEW MODE BUTTONS ==================== -->
@@ -410,6 +588,16 @@
                                               VerticalAlignment="Stretch"
                                               SnapsToDevicePixels="True"/>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background"
+                                Value="{StaticResource PG.RowHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background"
+                                Value="{StaticResource PG.Selection}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -622,6 +810,7 @@
                                       SelectedItem="{Binding SelectedProperty,
                                                      RelativeSource={RelativeSource TemplatedParent},
                                                      Mode=TwoWay}"
+                                      SelectionMode="Single"
                                       ItemContainerStyle="{StaticResource PG_ListViewItemStyle}"
                                       FocusVisualStyle="{x:Null}"
                                       Padding="0"
@@ -632,7 +821,7 @@
 
                                 <ListView.Resources>
                                     <Style TargetType="{x:Type ScrollBar}"
-                                           BasedOn="{StaticResource {x:Type ScrollBar}}"/>
+                                            BasedOn="{StaticResource {x:Type ScrollBar}}"/>
                                 </ListView.Resources>
 
                                 <ListView.GroupStyle>
@@ -667,19 +856,59 @@
                                                     <Border x:Name="NameCell"
                                                             Background="Transparent"
                                                             BorderBrush="{StaticResource PG.BorderSubtle}"
-                                                            BorderThickness="0,0,1,0"
+                                                            BorderThickness="0"
                                                             Padding="6,0"
                                                             VerticalAlignment="Stretch"
-                                                            SnapsToDevicePixels="True"> 
-                                                        <TextBlock Text="{Binding DisplayName}"
-                                                                   Foreground="{StaticResource PG.Text}"
-                                                                   VerticalAlignment="Center"
-                                                                   TextTrimming="CharacterEllipsis"/>
+                                                            SnapsToDevicePixels="True">
+                                                        <Grid Margin="{Binding NamePadding}">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <!-- Экспандер для complex -->
+                                                            <ToggleButton Grid.Column="0"
+                                                                          Width="14" Height="14"
+                                                                          VerticalAlignment="Center"
+                                                                          Focusable="False"
+                                                                          Visibility="{Binding CanExpand,
+                                                                              Converter={StaticResource BoolToVis}}"
+                                                                          IsChecked="{Binding IsExpanded, Mode=TwoWay}">        
+                                                                <ToggleButton.Template>
+                                                                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                                                        <Border Background="Transparent">
+                                                                            <Path x:Name="Arrow"
+                                                                                  Data="M 0,0 L 4,4 L 0,8 Z"
+                                                                                  Fill="{StaticResource PG.TextDim}"
+                                                                                  Width="5" Height="8"
+                                                                                  Stretch="Uniform"
+                                                                                  HorizontalAlignment="Center"
+                                                                                  VerticalAlignment="Center"/>  
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsChecked" Value="True">
+                                                                                <Setter TargetName="Arrow" Property="Data"
+                                                                                        Value="M 0,0 L 8,0 L 4,4 Z"/>
+                                                                                <Setter TargetName="Arrow" Property="Width" Value="8"/>
+                                                                                <Setter TargetName="Arrow" Property="Height" Value="4"/>
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </ToggleButton.Template>
+                                                            </ToggleButton>
+
+                                                            <TextBlock Grid.Column="1"
+                                                                       Text="{Binding DisplayName}"
+                                                                       Foreground="{StaticResource PG.Text}"
+                                                                       VerticalAlignment="Center"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Margin="4,0,0,0"/>   
+                                                        </Grid>
                                                     </Border>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding IsMouseOver,
                                                                            RelativeSource={RelativeSource AncestorType={x:Type ListViewItem}}}"
-                                                                    Value="True">
+                                                                     Value="True">
                                                             <Setter TargetName="NameCell" Property="Background"
                                                                     Value="{StaticResource PG.RowHover}"/>
                                                         </DataTrigger>
@@ -694,12 +923,11 @@
                                             </GridViewColumn.CellTemplate>
                                         </GridViewColumn>
 
-                                        <!-- ВЕРНУТЬ ЭТУ КОЛОНКУ -->
                                         <GridViewColumn x:Name="ColValue" Header="Value" Width="300">
                                             <GridViewColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <Border BorderBrush="{StaticResource PG.BorderDark}"
-                                                            BorderThickness="1,0,0,0"
+                                                            BorderThickness="0"
                                                             Background="Transparent"
                                                             MinHeight="25"
                                                             VerticalAlignment="Stretch">        
@@ -728,6 +956,12 @@
                                     BorderBrush="{StaticResource PG.BorderDark}"
                                     BorderThickness="0,1,0,0"
                                     Padding="6,4">
+
+                                <Border.Resources>
+                                    <Style TargetType="{x:Type ScrollBar}"
+                                            BasedOn="{StaticResource {x:Type ScrollBar}}"/>
+                                </Border.Resources>
+                                
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                                               HorizontalScrollBarVisibility="Disabled">
                                     <Grid>

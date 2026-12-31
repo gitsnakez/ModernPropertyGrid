@@ -278,15 +278,16 @@ public class PropertyGrid : Control
         {
             view.GroupDescriptions.Add(
                 new PropertyGroupDescription(nameof(PropertyItemViewModel.Category)));
+
             view.SortDescriptions.Add(
                 new SortDescription(nameof(PropertyItemViewModel.Category), ListSortDirection.Ascending));
             view.SortDescriptions.Add(
-                new SortDescription(nameof(PropertyItemViewModel.DisplayName), ListSortDirection.Ascending));
+                new SortDescription(nameof(PropertyItemViewModel.SortKey), ListSortDirection.Ascending));
         }
         else
         {
             view.SortDescriptions.Add(
-                new SortDescription(nameof(PropertyItemViewModel.DisplayName), ListSortDirection.Ascending));
+                new SortDescription(nameof(PropertyItemViewModel.SortKey), ListSortDirection.Ascending));
         }
 
         view.Refresh();
@@ -316,19 +317,6 @@ public class PropertyGrid : Control
         view.Refresh();
     }
 
-    protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
-    {
-        base.OnPreviewMouseLeftButtonDown(e);
-        if (_list == null) return;
-
-        if (e.OriginalSource is DependencyObject source)
-        {
-            var item = ItemsControl.ContainerFromElement(_list, source) as ListViewItem;
-            if (item != null)
-                item.IsSelected = true;
-        }
-    }
-
     private static void OnSelectedObjectChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         => ((PropertyGrid)d).Rebuild((object?)e.NewValue);
 
@@ -337,7 +325,10 @@ public class PropertyGrid : Control
         SelectedProperty = null;
 
         foreach (var p in Properties)
+        {
             p.ValueChanged -= OnItemValueChanged;
+            p.ExpandChanged -= OnItemExpandChanged;
+        }
 
         Properties.Clear();
         SetValue(SelectedTypeNamePropertyKey, obj?.GetType().Name ?? string.Empty);
@@ -348,16 +339,69 @@ public class PropertyGrid : Control
             return;
         }
 
+        AddProperties(obj, 0);
+        ApplyFilter();
+    }
+
+    private void AddProperties(object obj, int indent)
+    {
         foreach (PropertyDescriptor pd in TypeDescriptor.GetProperties(obj))
         {
             if (!pd.IsBrowsable) continue;
 
-            var vm = new PropertyItemViewModel(obj, pd);
+            var vm = new PropertyItemViewModel(obj, pd) { IndentLevel = indent };
             vm.ValueChanged += OnItemValueChanged;
+            vm.ExpandChanged += OnItemExpandChanged;
             Properties.Add(vm);
         }
+    }
 
-        ApplyFilter();
+    private void OnItemExpandChanged(object? sender, bool expanded)
+    {
+        if (sender is not PropertyItemViewModel vm) return;
+
+        // Удаляем всех потомков этого элемента (рекурсивно)
+        RemoveDescendants(vm);
+
+        if (!expanded) return;
+
+        var value = vm.Value;
+        if (value == null) return;
+
+        var children = new List<PropertyItemViewModel>();
+        foreach (PropertyDescriptor pd in TypeDescriptor.GetProperties(value))
+        {
+            if (!pd.IsBrowsable) continue;
+            var child = new PropertyItemViewModel(value, pd)
+            {
+                IndentLevel = vm.IndentLevel + 1,
+                Parent = vm
+            };
+            child.ValueChanged += OnItemValueChanged;
+            child.ExpandChanged += OnItemExpandChanged;
+            children.Add(child);
+        }
+
+        int idx = Properties.IndexOf(vm);
+        if (idx < 0) return;
+
+        for (int i = 0; i < children.Count; i++)
+            Properties.Insert(idx + 1 + i, children[i]);
+    }
+
+    private void RemoveDescendants(PropertyItemViewModel parent)
+    {
+        int idx = Properties.IndexOf(parent);
+        if (idx < 0) return;
+
+        while (idx + 1 < Properties.Count &&
+               Properties[idx + 1].IndentLevel > parent.IndentLevel)
+        {
+            var child = Properties[idx + 1];
+            child.ValueChanged -= OnItemValueChanged;
+            child.ExpandChanged -= OnItemExpandChanged;
+            Properties.RemoveAt(idx + 1);
+        }
     }
 
     private void OnItemValueChanged(object? sender, PropertyValueChangedEventArgs e)

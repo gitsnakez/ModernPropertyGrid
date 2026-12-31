@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
+using System.Windows;
 
 namespace ModernPropertyGrid;
 
@@ -20,12 +21,33 @@ public class PropertyItemViewModel : INotifyPropertyChanged
         _descriptor = descriptor;
     }
 
+    // Родитель (null для корневых свойств)
+    public PropertyItemViewModel? Parent
+    {
+        get; set;
+    }
+
+    // Категория ребёнка = категория родителя
+    public string Category =>
+        Parent != null
+            ? Parent.Category
+            : (string.IsNullOrWhiteSpace(_descriptor.Category) ? "Misc" : _descriptor.Category);
+
+    // Ключ сортировки: у ребёнка начинается с ключа родителя
+    public string SortKey
+    {
+        get
+        {
+            string own = DisplayName ?? Name ?? string.Empty;
+            return Parent == null
+                ? own
+                : Parent.SortKey + "\u0001" + own;
+        }
+    }
+
     public string Name => _descriptor.Name;
     public string DisplayName => _descriptor.DisplayName;
     public string Description => _descriptor.Description ?? string.Empty;
-
-    public string Category =>
-        string.IsNullOrWhiteSpace(_descriptor.Category) ? "Misc" : _descriptor.Category;
 
     public Type PropertyType => _descriptor.PropertyType;
     public bool IsReadOnly => _descriptor.IsReadOnly;
@@ -50,6 +72,31 @@ public class PropertyItemViewModel : INotifyPropertyChanged
          !PropertyType.IsEnum &&
          PropertyType != typeof(string) &&
          !TypeDescriptor.GetConverter(PropertyType).CanConvertFrom(typeof(string)));
+
+    private bool _isExpanded;
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (_isExpanded == value) return;
+            _isExpanded = value;
+            OnPropertyChanged(nameof(IsExpanded));
+            ExpandChanged?.Invoke(this, value);
+        }
+    }
+
+    public event EventHandler<bool>? ExpandChanged;
+
+    public int IndentLevel
+    {
+        get; set;
+    }
+
+    public bool CanExpand =>
+        !IsReadOnly && IsComplex && Value != null;
+
+    public Thickness NamePadding => new Thickness(IndentLevel * 16, 0, 0, 0);
 
     public object? Value
     {
